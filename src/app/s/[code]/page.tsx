@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
-import { Questionnaire } from "@/components/Questionnaire";
-import { Shell } from "@/components/Shell";
+import { ParticipantFlow } from "@/components/ParticipantFlow";
 import { resolveItems } from "@/lib/content";
 import { DISPLAY_ORDER } from "@/lib/items";
 import { getSessionByCode } from "@/lib/store";
@@ -12,24 +11,18 @@ export default async function ParticipantPage({ params }: { params: Promise<{ co
   const session = await getSessionByCode(code);
   if (!session) notFound();
 
-  // Wording comes from the admin screen; the order and the scoring fields do not.
+  // English wording, admin edits included. The other two languages are swapped
+  // in on the client, so changing language costs no round trip and loses no
+  // answer. The order and the scoring fields come from here either way.
   const items = await resolveItems();
   const ordered = DISPLAY_ORDER.map((id) => items.find((i) => i.id === id)!);
 
   return (
-    <Shell
-      subtitle={
-        session.mode === "both"
-          ? "12 trade-offs · today and tomorrow"
-          : "12 trade-offs · tomorrow"
-      }
-    >
-      <Questionnaire
-        code={session.code}
-        closed={Boolean(session.closedAt)}
-        items={ordered}
-        mode={session.mode}
-      />
-    </Shell>
+    <ParticipantFlow
+      code={session.code}
+      closed={Boolean(session.closedAt)}
+      items={ordered}
+      mode={session.mode}
+    />
   );
 }

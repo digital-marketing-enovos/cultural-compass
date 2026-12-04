@@ -1,6 +1,7 @@
 "use client";
 
 import { MAX_VECTOR, WORLDS } from "@/lib/items";
+import { DEFAULT_LANG, fmt, t, type Lang } from "@/lib/i18n";
 import { getZone, type Point } from "@/lib/scoring";
 import { C, DISPLAY_TRACKING, DISPLAY_WEIGHT, FD, FM } from "@/lib/theme";
 import { AxisBar } from "./AxisBar";
@@ -10,17 +11,26 @@ import { Compass } from "./Compass";
  * Ported from the reference prototype. In a tomorrow-only session `today` is
  * null: there is then one mark, no arrow, and no change vector to describe.
  */
-export function PersonalResult({ today, target }: { today: Point | null; target: Point }) {
+export function PersonalResult({
+  today,
+  target,
+  lang = DEFAULT_LANG,
+}: {
+  today: Point | null;
+  target: Point;
+  lang?: Lang;
+}) {
+  const d = t(lang);
   const zone = getZone(target.x, target.y);
   const w = zone ? WORLDS[zone] : null;
+  const dw = zone ? d.worlds[zone] : null;
   const dx = today ? target.x - today.x : 0;
   const dy = today ? target.y - today.y : 0;
   const mag = Math.hypot(dx, dy);
 
   const dirs: string[] = [];
-  if (Math.abs(dx) >= 0.25) dirs.push(dx > 0 ? "towards individualism" : "towards collectivism");
-  if (Math.abs(dy) >= 0.25)
-    dirs.push(dy > 0 ? "towards fragmentation and agility" : "towards integration and scale");
+  if (Math.abs(dx) >= 0.25) dirs.push(dx > 0 ? d.towards.individualism : d.towards.collectivism);
+  if (Math.abs(dy) >= 0.25) dirs.push(dy > 0 ? d.towards.fragmentation : d.towards.integration);
 
   const card = {
     background: C.surface,
@@ -33,7 +43,7 @@ export function PersonalResult({ today, target }: { today: Point | null; target:
     <div>
       <div style={{ ...card, padding: "24px 24px 20px" }}>
         <h2 style={{ fontFamily: FD, fontSize: "22px", fontWeight: DISPLAY_WEIGHT, letterSpacing: DISPLAY_TRACKING, color: C.text, margin: "0 0 20px" }}>
-          My compass
+          {d.myCompass}
         </h2>
         <Compass
           size={300}
@@ -43,21 +53,24 @@ export function PersonalResult({ today, target }: { today: Point | null; target:
           ]}
           vectors={today ? [{ x1: today.x, y1: today.y, x2: target.x, y2: target.y, bold: true }] : []}
           legend={today ? "both" : "tomorrow"}
+          lang={lang}
         />
         <div style={{ marginTop: "22px", padding: "0 4px" }}>
           <AxisBar
-            label="Axis I — Collectivism / Individualism"
+            label={d.axisI}
             today={today?.x ?? null}
             target={target.x}
-            lLabel="Collectivism"
-            rLabel="Individualism"
+            lLabel={d.collectivism}
+            rLabel={d.individualism}
+            lang={lang}
           />
           <AxisBar
-            label="Axis II — Integration / Fragmentation"
+            label={d.axisII}
             today={today?.y ?? null}
             target={target.y}
-            lLabel="Integration"
-            rLabel="Fragmentation"
+            lLabel={d.integration}
+            rLabel={d.fragmentation}
+            lang={lang}
           />
         </div>
       </div>
@@ -74,19 +87,13 @@ export function PersonalResult({ today, target }: { today: Point | null; target:
               marginBottom: "10px",
             }}
           >
-            My change vector
+            {d.changeVector}
           </div>
           {mag < 0.3 ? (
-            <p style={{ fontSize: "14px", color: C.t2, lineHeight: 1.7, margin: 0 }}>
-              For you, how the team should work tomorrow sits very close to how it works today. Worth
-              testing against the rest of the team: is that a conviction, or a blind spot?
-            </p>
+            <p style={{ fontSize: "14px", color: C.t2, lineHeight: 1.7, margin: 0 }}>{d.noChange}</p>
           ) : (
             <p style={{ fontSize: "14px", color: C.t2, lineHeight: 1.7, margin: 0 }}>
-              You are calling for a shift <strong style={{ color: C.text }}>{dirs.join(" and ")}</strong>, with
-              a magnitude of{" "}
-              <strong style={{ color: C.text, fontFamily: FM }}>{mag.toFixed(2)}</strong> on a scale from 0 to{" "}
-              {MAX_VECTOR.toFixed(2)}.
+              {d.shift(dirs.join(` ${d.and} `), fmt(lang, mag), fmt(lang, MAX_VECTOR))}
             </p>
           )}
           <div
@@ -103,10 +110,10 @@ export function PersonalResult({ today, target }: { today: Point | null; target:
             }}
           >
             <span>
-              Today · X {today.x.toFixed(2)} · Y {today.y.toFixed(2)}
+              {d.today} · X {fmt(lang, today.x)} · Y {fmt(lang, today.y)}
             </span>
             <span>
-              Tomorrow · X {target.x.toFixed(2)} · Y {target.y.toFixed(2)}
+              {d.target} · X {fmt(lang, target.x)} · Y {fmt(lang, target.y)}
             </span>
           </div>
         </div>
@@ -132,14 +139,14 @@ export function PersonalResult({ today, target }: { today: Point | null; target:
               marginBottom: "10px",
             }}
           >
-            The culture I am calling for
+            {d.callingFor}
           </div>
           <div style={{ fontFamily: FD, fontSize: "25px", fontWeight: DISPLAY_WEIGHT, letterSpacing: DISPLAY_TRACKING, color: C.text, marginBottom: "2px" }}>
             <span style={{ marginRight: "8px" }}>{w.emoji}</span>
-            {w.name} — {w.sub}
+            {dw!.name} — {w.sub}
           </div>
           <div style={{ fontFamily: FD, fontSize: "15px", fontStyle: "italic", fontWeight: 400, color: C.t2, marginBottom: "10px" }}>
-            {w.tagline}
+            {dw!.tagline}
           </div>
           <div
             style={{
@@ -151,9 +158,9 @@ export function PersonalResult({ today, target }: { today: Point | null; target:
               textTransform: "uppercase",
             }}
           >
-            {w.axes}
+            {dw!.axes}
           </div>
-          <p style={{ fontSize: "14px", color: C.t2, lineHeight: 1.7, margin: 0 }}>{w.desc}</p>
+          <p style={{ fontSize: "14px", color: C.t2, lineHeight: 1.7, margin: 0 }}>{dw!.desc}</p>
         </div>
       )}
     </div>

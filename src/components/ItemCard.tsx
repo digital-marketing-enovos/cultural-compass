@@ -1,6 +1,7 @@
 "use client";
 
 import { SCALE, type Item, type Kind, type Raw } from "@/lib/items";
+import { DEFAULT_LANG, t, type Lang } from "@/lib/i18n";
 import type { Mode } from "@/lib/scoring";
 import { C, FB, FM } from "@/lib/theme";
 
@@ -15,6 +16,7 @@ export function ItemCard({
   target,
   onAnswer,
   mode = "both",
+  lang = DEFAULT_LANG,
 }: {
   item: Item;
   idx: number;
@@ -23,7 +25,9 @@ export function ItemCard({
   onAnswer: (id: number, kind: Kind, v: Raw) => void;
   /** `target`: a tomorrow-only session, so the Today row is not shown at all. */
   mode?: Mode;
+  lang?: Lang;
 }) {
+  const d = t(lang);
   // A flipped item shows its HIGH pole on the left.
   const leftText = item.flip ? item.high : item.low;
   const rightText = item.flip ? item.low : item.high;
@@ -49,7 +53,7 @@ export function ItemCard({
         {label}
       </span>
       <div style={{ display: "flex", gap: "4px" }} role="radiogroup" aria-label={`${item.theme} — ${label}`}>
-        {SCALE.map((s) => {
+        {SCALE.map((s, si) => {
           const on = val === s.v;
           const solid = on && kind === "target";
           const outline = on && kind === "today";
@@ -59,7 +63,7 @@ export function ItemCard({
               type="button"
               role="radio"
               aria-checked={on}
-              aria-label={s.label}
+              aria-label={d.scale[si]}
               onClick={() => onAnswer(item.id, kind, s.v)}
               style={{
                 flex: 1,
@@ -78,7 +82,7 @@ export function ItemCard({
                 lineHeight: 1.2,
               }}
             >
-              {s.label}
+              {d.scale[si]}
             </button>
           );
         })}
@@ -141,8 +145,8 @@ export function ItemCard({
           {rightText}
         </p>
       </div>
-      {mode === "both" && <Row kind="today" val={today} label="Today" />}
-      <Row kind="target" val={target} label="Tomorrow" />
+      {mode === "both" && <Row kind="today" val={today} label={d.today} />}
+      <Row kind="target" val={target} label={d.target} />
     </div>
   );
 }

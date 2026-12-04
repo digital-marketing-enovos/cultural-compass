@@ -67,6 +67,33 @@ relationship to systematic controls and sit on different axes. If they correlate
 strongly, every point drifts along the diagonal, and that can only be checked
 from the raw answers after a real session.
 
+## Languages
+
+The participant flow runs in English, French and German; the facilitator and
+admin screens stay in English. The switcher sits above the title and redraws
+the header, the questionnaire and the personal result at once — no reload, no
+answer lost.
+
+The language is picked on first paint in this order: `?lang=fr` in the URL, so
+a facilitator can hand out a link already set; then a previous choice, kept in
+`localStorage`; then the browser's own languages (`fr-BE` resolves to `fr`);
+then English.
+
+**Language never touches the score.** `localiseItems` swaps only `theme`,
+`stem`, `low` and `high`; `id`, `axis` and `flip` come from the server in every
+language, so the same tap scores the same and a German answer sits in the same
+cloud as an English one. `i18n.test.ts` asserts it. Decimals follow the reader —
+5.66 in English, 5,66 in French and German — while the stored value is untouched.
+
+The translations live in `src/lib/translations.ts`, not in the database: the
+admin screen edits English only, and an English edit does not reach them.
+
+When touching an item's wording in any language, keep **both options costing
+something**. Every option carries an "even if…" clause naming what it
+sacrifices. Soften one side and everybody picks it: the item then measures
+nothing, and nothing on screen looks broken. A test greps for that clause in all
+three languages, which catches a dropped one but not a weakened one.
+
 ## Anonymity
 
 No name, initials or email field exists. Several items — how a failure is owned,

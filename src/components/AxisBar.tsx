@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_LANG, fmt, type Lang } from "@/lib/i18n";
 import { C, FM } from "@/lib/theme";
 
 /** Ported verbatim from the reference prototype. `scale` enlarges it for the projector. */
@@ -10,6 +11,7 @@ export function AxisBar({
   lLabel,
   rLabel,
   scale = 1,
+  lang = DEFAULT_LANG,
 }: {
   label: string;
   today: number | null;
@@ -17,6 +19,8 @@ export function AxisBar({
   lLabel: string;
   rLabel: string;
   scale?: number;
+  /** Decimals follow the reader: 5.66 in English, 5,66 in French and German. */
+  lang?: Lang;
 }) {
   const pct = (v: number) => ((v - 1) / 4) * 100;
   const delta = today !== null && target !== null ? target - today : null;
@@ -47,7 +51,7 @@ export function AxisBar({
         {/* Tomorrow-only: no before/after, but the position is still worth a figure. */}
         {today === null && target !== null && (
           <span style={{ fontSize: px(11), fontWeight: 600, color: C.text, fontFamily: FM, whiteSpace: "nowrap" }}>
-            {target.toFixed(2)}
+            {fmt(lang, target)}
           </span>
         )}
         {delta !== null && today !== null && target !== null && (
@@ -60,10 +64,10 @@ export function AxisBar({
               whiteSpace: "nowrap",
             }}
           >
-            {today.toFixed(2)} → {target.toFixed(2)}
+            {fmt(lang, today)} → {fmt(lang, target)}
             <span style={{ color: C.t3 }}>
               {"  "}({delta > 0 ? "+" : ""}
-              {delta.toFixed(2)})
+              {fmt(lang, delta)})
             </span>
           </span>
         )}

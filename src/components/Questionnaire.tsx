@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { type Item, type Kind, type Raw } from "@/lib/items";
 import type { Answers, Mode, Point } from "@/lib/scoring";
+import { DEFAULT_LANG, localiseItems, t, type Lang } from "@/lib/i18n";
 import { C, FB } from "@/lib/theme";
 import { ItemCard } from "./ItemCard";
 import { PersonalResult } from "./PersonalResult";
@@ -39,15 +40,21 @@ export function Questionnaire({
   closed,
   items,
   mode,
+  lang = DEFAULT_LANG,
 }: {
   code: string;
   closed: boolean;
-  /** The twelve items, already in display order, wording resolved server-side. */
+  /** The twelve items in English, in display order, wording resolved server-side. */
   items: Item[];
   /** `target`: tomorrow only — one row per card, twelve positions instead of 24. */
   mode: Mode;
+  lang?: Lang;
 }) {
   const both = mode === "both";
+  const d = t(lang);
+  // Only the wording changes: ids, axes and flips come from the server, so the
+  // same tap scores the same in all three languages.
+  const shown = useMemo(() => localiseItems(items, lang), [items, lang]);
   // `null` while sessionStorage is being read — avoids a flash of empty form.
   const [draft, setDraft] = useState<Draft | null>(null);
   const [submitted, setSubmitted] = useState<Submitted | null>(null);
@@ -116,7 +123,7 @@ export function Questionnaire({
         error?: string;
       };
       if (!res.ok || !body.id || !body.target || (both && !body.today)) {
-        setError(body.error ?? "Could not send your answers. Check your connection and try again.");
+        setError(body.error ?? d.sendError);
         return;
       }
       const saved: Submitted = { id: body.id, today: body.today ?? null, target: body.target };
@@ -124,13 +131,14 @@ export function Questionnaire({
       setSubmitted(saved);
       window.scrollTo({ top: 0 });
     } catch {
-      setError("Could not send your answers. Check your connection and try again.");
+      setError(d.sendError);
     } finally {
       setSending(false);
     }
   }
 
-  if (submitted) return <PersonalResult today={submitted.today} target={submitted.target} />;
+  if (submitted)
+    return <PersonalResult today={submitted.today} target={submitted.target} lang={lang} />;
   if (!draft) return null;
 
   if (closed) {
@@ -144,7 +152,7 @@ export function Questionnaire({
         }}
       >
         <p style={{ fontSize: "14px", color: C.t2, lineHeight: 1.7, margin: 0 }}>
-          This session is closed. Speak to the facilitator.
+          {d.closed}
         </p>
       </div>
     );
@@ -164,7 +172,7 @@ export function Questionnaire({
       >
         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
           <span style={{ fontSize: "12px", color: C.t2 }}>
-            {done} / {total} positions
+            {d.positions(done, total)}
           </span>
           <span style={{ fontSize: "12px", color: C.t2 }}>{Math.round(pct)}%</span>
         </div>
@@ -191,23 +199,11 @@ export function Questionnaire({
         }}
       >
         <p style={{ fontSize: "13.5px", color: C.t2, lineHeight: 1.7, margin: 0 }}>
-          Twelve trade-offs. Both options are defensible — there is no right answer, only a priority.{" "}
-          {both ? (
-            <>
-              Position yourself <strong style={{ color: C.text }}>twice</strong> on each one: where your
-              team stands <strong style={{ color: C.text }}>today</strong>, and what would help the team
-              work best <strong style={{ color: C.text }}>tomorrow</strong>.
-            </>
-          ) : (
-            <>
-              Position yourself on each one: what would help the team work best{" "}
-              <strong style={{ color: C.text }}>tomorrow</strong>.
-            </>
-          )}
+          {both ? d.instructions.both : d.instructions.target}
         </p>
       </div>
 
-      {items.map((item, i) => (
+      {shown.map((item, i) => (
         <div key={item.id} id={`item-${item.id}`}>
           <ItemCard
             item={item}
@@ -216,6 +212,7 @@ export function Questionnaire({
             target={draft.target[item.id]}
             onAnswer={onAnswer}
             mode={mode}
+            lang={lang}
           />
         </div>
       ))}
@@ -266,11 +263,7 @@ export function Questionnaire({
           transition: "background .2s",
         }}
       >
-        {sending
-          ? "Sending…"
-          : complete
-            ? "See my compass →"
-            : `${total - done} position${total - done > 1 ? "s" : ""} left`}
+        {sending ? d.sending : complete ? d.submit : d.left(total - done)}
       </button>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DEFAULT_LANG, t, type Lang } from "@/lib/i18n";
 import { C, FB, FM } from "@/lib/theme";
 
 export type Dot = {
@@ -43,12 +44,15 @@ export function Compass({
   maxWidth,
   fill = false,
   legend = "both",
+  lang = DEFAULT_LANG,
 }: {
   dots?: Dot[];
   vectors?: Vector[];
   size?: number;
   /** Number of px, or any CSS length — e.g. "min(46vh, 620px)" on the projector. */
   maxWidth?: number | string;
+  /** Defaults to English: the facilitator screens are not translated. */
+  lang?: Lang;
   /** Fill the parent box instead of capping at a width. The viewBox keeps it square. */
   fill?: boolean;
   legend?: Legend;
@@ -58,18 +62,20 @@ export function Compass({
   // exactly where the cloud is densest and reading it matters most.
   const [hovered, setHovered] = useState<number | null>(null);
 
+  const d = t(lang);
   const pad = 46;
   const inner = size - pad * 2;
   const sx = (v: number) => pad + ((v - 1) / 4) * inner;
   // Y is inverted: high (fragmentation) is at the top of the screen.
   const sy = (v: number) => pad + ((5 - v) / 4) * inner;
 
-  const quads = [
-    { x: 0.24, y: 0.23, color: C.water, l1: "💧 WATER", l2: "Humans First" },
-    { x: 0.76, y: 0.23, color: C.fire, l1: "🔥 FIRE", l2: "Innovation" },
-    { x: 0.24, y: 0.77, color: C.earth, l1: "🌍 EARTH", l2: "Companies Care" },
-    { x: 0.76, y: 0.77, color: C.air, l1: "💨 AIR", l2: "Corporate" },
-  ];
+  const quads = (["water", "fire", "earth", "air"] as const).map((key, i) => ({
+    x: [0.24, 0.76, 0.24, 0.76][i],
+    y: [0.23, 0.23, 0.77, 0.77][i],
+    color: { water: C.water, fire: C.fire, earth: C.earth, air: C.air }[key],
+    l1: d.compass.quadrants[key].name,
+    l2: d.compass.quadrants[key].sub,
+  }));
 
   return (
     <svg
@@ -160,7 +166,7 @@ export function Compass({
         letterSpacing="1.8"
         fontFamily={FB}
       >
-        FRAGMENTATION · AGILITY
+        {d.compass.top}
       </text>
       <text
         x={pad + inner / 2}
@@ -171,7 +177,7 @@ export function Compass({
         letterSpacing="1.8"
         fontFamily={FB}
       >
-        INTEGRATION · SCALE
+        {d.compass.bottom}
       </text>
       <text
         x={13}
@@ -183,7 +189,7 @@ export function Compass({
         fontFamily={FB}
         transform={`rotate(-90,13,${pad + inner / 2})`}
       >
-        COLLECTIVISM
+        {d.compass.left}
       </text>
       <text
         x={size - 13}
@@ -195,7 +201,7 @@ export function Compass({
         fontFamily={FB}
         transform={`rotate(90,${size - 13},${pad + inner / 2})`}
       >
-        INDIVIDUALISM
+        {d.compass.right}
       </text>
 
       {/* Forty trajectories crossing each other become a thicket that hides the
@@ -315,7 +321,7 @@ export function Compass({
             <>
               <circle cx="4" cy="-3" r="4.4" fill="none" stroke={C.today} strokeWidth="1.7" />
               <text x="13" y="0" fill={C.t3} fontSize="8.5" fontFamily={FB}>
-                Today
+                {d.today}
               </text>
             </>
           )}
@@ -323,7 +329,7 @@ export function Compass({
             <>
               <circle cx={legend === "tomorrow" ? 4 : 62} cy="-3" r="4.5" fill={C.target} />
               <text x={legend === "tomorrow" ? 13 : 71} y="0" fill={C.t3} fontSize="8.5" fontFamily={FB}>
-                Tomorrow
+                {d.target}
               </text>
             </>
           )}
